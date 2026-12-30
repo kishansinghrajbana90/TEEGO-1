@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">3 Gotiyan</string>
+    <string name="title_activity_main">3 Gotiyan</string>
+    <string name="package_name">com.gotiyan.game</string>
+    <string name="custom_url_scheme">com.gotiyan.game</string>
+    <string name="admob_app_id">ca-app-pub-2444811415347255~2050102621</string>
+</resources>

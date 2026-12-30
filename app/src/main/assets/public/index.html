@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f1b33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>3 Gotiyan</title>
+<style>
+:root{
+  --bg1:#0f1b33;--bg2:#1d3557;--glass:rgba(255,255,255,.08);--glass-b:rgba(255,255,255,.18);
+  --text:#f4f1ea;--muted:#a9b8d0;--gold:#f2c46d;
+  --red:#ff6b6b;--red-d:#c9364a;--blue:#4cc9f0;--blue-d:#1d7fb8;
+  --turn:var(--red);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;overscroll-behavior:none}
+body{
+  margin:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1100px 700px at 15% 0%,#2a4a7a 0%,transparent 60%),
+             radial-gradient(900px 600px at 100% 100%,#3a2a5e 0%,transparent 55%),
+             linear-gradient(160deg,var(--bg1),var(--bg2));
+  color:var(--text);font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.game{
+  width:100%;max-width:1040px;display:grid;gap:18px;align-items:center;justify-items:center;
+  grid-template-columns:1fr;padding:14px 0;
+}
+.title{text-align:center}
+.title h1{margin:0;font-size:clamp(26px,5vw,40px);letter-spacing:.5px;font-weight:800}
+.title p{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+.panel{
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:20px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 14px 40px rgba(0,0,0,.35);
+}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,520px)}
+.pcard{padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:.25s;border-radius:18px;position:relative}
+.pcard .name{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.pcard .score-dot{width:10px;height:10px;border-radius:50%}
+.pcard[data-p="0"] .score-dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+.pcard[data-p="1"] .score-dot{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.pcard.active{transform:translateY(-3px)}
+.pcard[data-p="0"].active{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 12px 34px rgba(255,107,107,.3)}
+.pcard[data-p="1"].active{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 12px 34px rgba(76,201,240,.3)}
+.pcard .wins{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}
+.tray{display:flex;gap:8px;min-height:30px;align-items:center}
+
+.marble{
+  width:28px;height:28px;border-radius:50%;flex:none;position:relative;
+}
+.marble.red{background:radial-gradient(circle at 32% 28%,#ffd0d0 0 9%,var(--red) 38%,var(--red-d) 100%)}
+.marble.blue{background:radial-gradient(circle at 32% 28%,#d6f6ff 0 9%,var(--blue) 38%,var(--blue-d) 100%)}
+.marble{box-shadow:0 4px 8px rgba(0,0,0,.45),inset 0 -3px 5px rgba(0,0,0,.25)}
+.tray .marble.ghost{opacity:.18;box-shadow:none;filter:grayscale(.6)}
+
+.status{
+  min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:10px 18px;font-weight:700;font-size:clamp(14px,3.6vw,17px);width:min(92vw,520px);border-radius:16px;
+  border-color:var(--turn);transition:border-color .25s;
+}
+.status.win{background:linear-gradient(90deg,rgba(242,196,109,.25),rgba(242,196,109,.1));border-color:var(--gold);animation:pop .5s}
+
+.board-wrap{width:min(92vw,520px,calc(100dvh - 330px));min-width:260px;aspect-ratio:1;padding:7%;border-radius:28px;position:relative}
+.board{position:relative;width:100%;height:100%}
+.board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.board svg line{stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;opacity:.85}
+.board svg line.winline{stroke:#fff;stroke-width:5;opacity:1;filter:drop-shadow(0 0 8px var(--gold)) drop-shadow(0 0 16px var(--gold))}
+
+.point{
+  position:absolute;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;border:0;padding:0;cursor:pointer;background:transparent;
+  display:grid;place-items:center;
+}
+.point::before{ /* empty socket */
+  content:"";position:absolute;width:44%;height:44%;border-radius:50%;
+  background:radial-gradient(circle,#2b3f66,#101a30);border:2px solid var(--gold);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.6);transition:.2s;
+}
+.point:hover::before{transform:scale(1.15)}
+.point:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.point .marble{width:78%;height:78%;position:relative;z-index:2;animation:drop .35s cubic-bezier(.2,1.4,.4,1)}
+.point.sel .marble{transform:scale(1.15);box-shadow:0 0 0 4px rgba(242,196,109,.9),0 8px 18px rgba(0,0,0,.5)}
+.point.hint::after{
+  content:"";position:absolute;width:62%;height:62%;border-radius:50%;
+  border:3px dashed var(--turn);animation:pulse 1.1s infinite;
+}
+.point.occupied::before{opacity:0}
+.point.winp .marble{box-shadow:0 0 0 4px #fff,0 0 22px var(--gold)}
+
+.btns{display:flex;gap:10px}
+button.action{
+  border:1px solid var(--glass-b);background:var(--glass);color:var(--text);
+  font:inherit;font-weight:700;font-size:15px;padding:12px 22px;border-radius:14px;cursor:pointer;
+  backdrop-filter:blur(10px);transition:.2s;
+}
+button.action:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+button.action:active{transform:scale(.97)}
+button.primary{background:var(--gold);color:#1b2438;border-color:var(--gold)}
+button.primary:hover{background:#ffd98a}
+.help{color:var(--muted);font-size:13px;text-align:center;max-width:46ch;line-height:1.5}
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+@keyframes drop{from{transform:scale(.2) translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.08);opacity:1}}
+@keyframes pop{from{transform:scale(.9)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* chhoti screens: extra text hatao taaki bina scroll sab fit ho */
+@media (max-height:720px){.help,.title p{display:none}.game{gap:10px}.pcard{padding:8px 10px}}
+@media (max-height:600px){.title{display:none}}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + var(--ad-h,0px))!important}
+</style>
+</head>
+<body>
+<main class="game">
+  <header class="title">
+    <h1>3 Gotiyan</h1>
+    <p>Teen goti seedhi line me banao</p>
+  </header>
+
+  <section class="players">
+    <div class="pcard panel" data-p="0" id="card0">
+      <div class="name"><span class="score-dot"></span>Player 1<span class="wins" id="w0">0 jeet</span></div>
+      <div class="tray" id="tray0"></div>
+    </div>
+    <div class="pcard panel" data-p="1" id="card1">
+      <div class="name"><span class="score-dot"></span>Player 2<span class="wins" id="w1">0 jeet</span></div>
+      <div class="tray" id="tray1"></div>
+    </div>
+  </section>
+
+  <div class="status panel" id="status" role="status" aria-live="polite"></div>
+
+  <div class="board-wrap panel">
+    <div class="board" id="board">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="lines">
+        <line x1="0" y1="0" x2="100" y2="0"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="100" x2="100" y2="100"/>
+        <line x1="0" y1="0" x2="0" y2="100"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="100" y1="0" x2="100" y2="100"/>
+        <line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="action primary" id="restart">Nayi game</button>
+    <button class="action" id="snd" aria-label="Awaaz on/off">🔊</button>
+  </div>
+  <p class="help">Pehle teeno gotiyan khaali jagah par rakho. Phir apni goti ko paas wale khaali point par chalao. Jo pehle teen ek seedhi line me laye, wahi jeetega.</p>
+</main>
+<canvas id="confetti"></canvas>
+
+<script>
+const board=document.getElementById("board"),statusEl=document.getElementById("status");
+const root=document.documentElement;
+const points=[[0,0],[50,0],[100,0],[0,50],[50,50],[100,50],[0,100],[50,100],[100,100]];
+const neighbors={0:[1,3,4],1:[0,2,4],2:[1,5,4],3:[0,6,4],4:[0,1,2,3,5,6,7,8],5:[2,8,4],6:[3,7,4],7:[6,8,4],8:[7,5,4]};
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const COLORS=["red","blue"],NAMES=["Player 1","Player 2"];
+const score=[0,0];
+let state,current,placed,phase,selected,winLine,starter=0;
+const btns=[];
+let sound=true,ac;
+function beep(f,d=.09,t="sine"){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.12;
+  o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d);}catch(e){}}
+function buzz(p){if(sound&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+
+points.forEach((pos,i)=>{
+  const b=document.createElement("button");
+  b.className="point";b.style.left=pos[0]+"%";b.style.top=pos[1]+"%";
+  b.setAttribute("aria-label","Point "+(i+1));
+  b.addEventListener("click",()=>tap(i));
+  board.appendChild(b);btns.push(b);
+});
+
+function init(){
+  state=Array(9).fill(null);current=starter;placed=[0,0];phase="placing";selected=null;winLine=null;
+  board.querySelectorAll(".winline").forEach(e=>e.remove());
+  document.getElementById("confetti").getContext("2d").clearRect(0,0,9999,9999);
+  statusEl.classList.remove("win");
+  render();
+}
+
+function render(){
+  btns.forEach((b,i)=>{
+    b.innerHTML="";
+    const o=state[i];
+    b.classList.toggle("occupied",o!==null);
+    b.classList.toggle("sel",i===selected);
+    b.classList.toggle("winp",!!winLine&&winLine.includes(i));
+    const hint=phase==="moving"&&selected!==null&&state[i]===null&&neighbors[selected].includes(i);
+    b.classList.toggle("hint",hint||(phase==="placing"&&o===null));
+    if(o!==null){const m=document.createElement("span");m.className="marble "+COLORS[o];
+      if(b.dataset.last!=="1"&&false){}b.appendChild(m);}
+  });
+  [0,1].forEach(p=>{
+    const t=document.getElementById("tray"+p);t.innerHTML="";
+    for(let n=0;n<3;n++){const m=document.createElement("span");
+      m.className="marble "+COLORS[p]+(n<placed[p]?" ghost":"");t.appendChild(m);}
+    document.getElementById("card"+p).classList.toggle("active",phase!=="over"&&p===current);
+    document.getElementById("w"+p).textContent=score[p]+" jeet";
+  });
+  root.style.setProperty("--turn",current===0?"var(--red)":"var(--blue)");
+  if(phase==="placing")statusEl.textContent=NAMES[current]+" ki baari: goti rakho ("+(placed[current]+1)+"/3)";
+  else if(phase==="moving")statusEl.textContent=selected===null
+    ?NAMES[current]+" ki baari: apni goti chuno"
+    :NAMES[current]+": ab chamakte hue khaali point par jao";
+}
+
+function tap(i){
+  if(phase==="over")return;
+  if(phase==="placing"){
+    if(state[i]!==null)return;
+    state[i]=current;placed[current]++;beep(520);buzz(15);
+    if(done())return;
+    if(placed[0]===3&&placed[1]===3)phase="moving";
+    current=1-current;render();return;
+  }
+  if(selected===null){
+    if(state[i]===current){selected=i;beep(680,.05);buzz(8);render();}
+    return;
+  }
+  if(i===selected){selected=null;render();return;}
+  if(state[i]===current){selected=i;beep(680,.05);buzz(8);render();return;}
+  if(state[i]===null&&neighbors[selected].includes(i)){
+    state[i]=current;state[selected]=null;selected=null;beep(440);buzz(15);
+    if(done())return;
+    current=1-current;render();
+  }
+}
+
+function done(){
+  const line=wins.find(l=>l.every(i=>state[i]===current));
+  if(!line)return false;
+  phase="over";winLine=line;selected=null;score[current]++;starter=1-current;
+  render();
+  const [a,,c]=line;
+  const ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+  ln.setAttribute("class","winline");
+  ln.setAttribute("x1",points[a][0]);ln.setAttribute("y1",points[a][1]);
+  ln.setAttribute("x2",points[c][0]);ln.setAttribute("y2",points[c][1]);
+  document.getElementById("lines").appendChild(ln);
+  ln.classList.add("winline");
+  statusEl.textContent=NAMES[current]+" jeet gaya!";
+  statusEl.classList.add("win");
+  document.getElementById("card"+current).classList.add("active");
+  confetti();
+  [523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.18,"triangle"),k*130));buzz([60,40,60,40,160]);
+  return true;
+}
+
+function confetti(){
+  const cv=document.getElementById("confetti"),ctx=cv.getContext("2d");
+  cv.width=innerWidth;cv.height=innerHeight;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const cols=["#f2c46d","#ff6b6b","#4cc9f0","#fff"];
+  const ps=Array.from({length:110},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.4,
+    r:3+Math.random()*5,vy:2+Math.random()*3.5,vx:-1.5+Math.random()*3,c:cols[Math.random()*4|0],a:Math.random()*6}));
+  let f=0;
+  (function step(){
+    if(phase!=="over"||f>260){ctx.clearRect(0,0,cv.width,cv.height);return;}
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.1;ctx.fillStyle=p.c;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);ctx.restore();});
+    f++;requestAnimationFrame(step);
+  })();
+}
+
+document.getElementById("restart").addEventListener("click",init);
+const snd=document.getElementById("snd");
+snd.addEventListener("click",()=>{sound=!sound;snd.textContent=sound?"🔊":"🔇";beep(600,.06)});
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault());
+addEventListener("resize",()=>{const c=document.getElementById("confetti");c.width=innerWidth;c.height=innerHeight;});
+init();
+</script>
+<script src="ads.js"></script>
+</body>
+</html>
